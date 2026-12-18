@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:pdf_creator/ui/core/app_theme.dart';
 import 'package:pdf_creator/ui/core/widgets/page_controls_sheet.dart';
@@ -33,6 +34,13 @@ class _AppShellScreenState extends State<AppShellScreen> {
     };
   }
 
+  Future<void> _openPlayStore() async {
+    final uri = Uri.parse(AppConstants.playStoreUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
   Future<void> _checkPlayStoreUpdate() async {
     if (!Platform.isAndroid) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -52,12 +60,35 @@ class _AppShellScreenState extends State<AppShellScreen> {
           const SnackBar(content: Text('You are on the latest version!')),
         );
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Update check unavailable: $e')));
-      }
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final details = '${e.code} ${e.message ?? ''}';
+      final isNotOwned =
+          details.contains('ERROR_APP_NOT_OWNED') || details.contains('-10');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isNotOwned
+                ? 'In-app updates only work for apps installed from Google Play.'
+                : 'Unable to check for updates right now.',
+          ),
+          action: SnackBarAction(
+            label: 'Play Store',
+            onPressed: _openPlayStore,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Unable to check for updates right now.'),
+          action: SnackBarAction(
+            label: 'Play Store',
+            onPressed: _openPlayStore,
+          ),
+        ),
+      );
     }
   }
 

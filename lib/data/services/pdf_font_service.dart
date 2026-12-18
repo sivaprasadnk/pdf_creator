@@ -6,6 +6,7 @@ class PdfFontService {
   pw.Font? _openSans;
   pw.Font? _arvoRegular;
   pw.Font? _arvoBold;
+  pw.Font? _notoEmoji;
 
   Future<pw.ThemeData> resolveTheme(PdfFontChoice choice) async {
     final unicodeFallback = await _loadAssetFont(
@@ -14,6 +15,15 @@ class PdfFontService {
       assign: (f) => _openSans = f,
       fallback: pw.Font.helvetica(),
     );
+    final emojiFallback = await _loadNullableAssetFont(
+      'assets/NotoEmoji-Regular.ttf',
+      cached: _notoEmoji,
+      assign: (f) => _notoEmoji = f,
+    );
+    final fallbacks = [
+      unicodeFallback,
+      if (emojiFallback != null) emojiFallback,
+    ];
 
     switch (choice) {
       case PdfFontChoice.openSans:
@@ -28,7 +38,7 @@ class PdfFontService {
           bold: bold,
           italic: pw.Font.helveticaOblique(),
           boldItalic: pw.Font.helveticaBoldOblique(),
-          fontFallback: [unicodeFallback],
+          fontFallback: fallbacks,
         );
       case PdfFontChoice.arvo:
         final base = await _loadAssetFont(
@@ -48,7 +58,7 @@ class PdfFontService {
           bold: bold,
           italic: pw.Font.timesItalic(),
           boldItalic: pw.Font.timesBoldItalic(),
-          fontFallback: [unicodeFallback],
+          fontFallback: fallbacks,
         );
       case PdfFontChoice.helvetica:
         return pw.ThemeData.withFont(
@@ -56,7 +66,7 @@ class PdfFontService {
           bold: pw.Font.helveticaBold(),
           italic: pw.Font.helveticaOblique(),
           boldItalic: pw.Font.helveticaBoldOblique(),
-          fontFallback: [unicodeFallback],
+          fontFallback: fallbacks,
         );
       case PdfFontChoice.times:
         return pw.ThemeData.withFont(
@@ -64,7 +74,7 @@ class PdfFontService {
           bold: pw.Font.timesBold(),
           italic: pw.Font.timesItalic(),
           boldItalic: pw.Font.timesBoldItalic(),
-          fontFallback: [unicodeFallback],
+          fontFallback: fallbacks,
         );
       case PdfFontChoice.courier:
         return pw.ThemeData.withFont(
@@ -72,7 +82,7 @@ class PdfFontService {
           bold: pw.Font.courierBold(),
           italic: pw.Font.courierOblique(),
           boldItalic: pw.Font.courierBoldOblique(),
-          fontFallback: [unicodeFallback],
+          fontFallback: fallbacks,
         );
     }
   }
@@ -83,15 +93,28 @@ class PdfFontService {
     required void Function(pw.Font) assign,
     required pw.Font fallback,
   }) async {
+    final loaded = await _loadNullableAssetFont(
+      assetPath,
+      cached: cached,
+      assign: assign,
+    );
+    return loaded ?? fallback;
+  }
+
+  Future<pw.Font?> _loadNullableAssetFont(
+    String assetPath, {
+    required pw.Font? cached,
+    required void Function(pw.Font) assign,
+  }) async {
     if (cached != null) return cached;
     try {
       final data = await rootBundle.load(assetPath);
-      if (data.lengthInBytes == 0) return fallback;
+      if (data.lengthInBytes == 0) return null;
       final font = pw.Font.ttf(data);
       assign(font);
       return font;
     } catch (_) {
-      return fallback;
+      return null;
     }
   }
 }

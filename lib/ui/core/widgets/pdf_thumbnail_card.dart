@@ -80,11 +80,15 @@ class _PdfFirstPageThumbnailState extends State<PdfFirstPageThumbnail> {
           builder: (context, snapshot) {
             final png = snapshot.data;
             if (png != null && png.isNotEmpty) {
-              return Image.memory(
-                png,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
+              return ColoredBox(
+                color: Colors.white,
+                child: Image.memory(
+                  png,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
               );
             }
             return Center(
